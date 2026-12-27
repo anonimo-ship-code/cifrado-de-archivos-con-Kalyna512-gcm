@@ -1,0 +1,32 @@
+name: Pruebas
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Sintaxis y viaje de ida y vuelta
+        run: |
+          python3 -m py_compile core.py
+          head -c 1200000 /dev/urandom > prueba.bin
+          printf 'contrasena-larga-123\ncontrasena-larga-123\n' | python3 core.py c prueba.bin
+          mv prueba.bin prueba.original
+          printf 'contrasena-larga-123\n' | python3 core.py d prueba.bin.enc
+          cmp prueba.bin prueba.original
+          rm prueba.bin
+          if printf 'incorrecta-123456\n' | python3 core.py d prueba.bin.enc; then
+            echo "La contrasena incorrecta no debio funcionar"
+            exit 1
+          fi
+          test ! -e prueba.bin
